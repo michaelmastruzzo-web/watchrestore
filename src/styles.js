@@ -287,6 +287,7 @@ export const css = `
   /* PRO DEPOSIT FORM */
   .pro-form { border: 1px solid #221e14; background: #0b0b08; padding: 40px; position: relative; }
   .pro-form::before { content: 'ESPACE PROFESSIONNEL'; position: absolute; top: 0; left: 32px; transform: translateY(-50%); font-size: 8px; letter-spacing: 0.45em; text-transform: uppercase; color: #c86030; background: #0b0b08; padding: 0 10px; }
+  .pro-form.deposit-form::before { content: 'VOTRE ANNONCE'; }
   .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
   .form-field { display: flex; flex-direction: column; gap: 6px; }
   .form-field.full { grid-column: 1 / -1; }

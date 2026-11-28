@@ -201,7 +201,7 @@ export function DepositForm() {
       {/* ── STEP 2 : Details ── */}
       {step === 2 && (
         <div>
-          <div className="pro-form">
+          <div className="pro-form deposit-form">
             <div className="form-grid">
               <div className="form-field full">
                 <label className="form-label">
@@ -294,7 +294,7 @@ export function DepositForm() {
       {/* ── STEP 3 : Contact ── */}
       {step === 3 && (
         <div>
-          <div className="pro-form">
+          <div className="pro-form deposit-form">
             <div style={{fontSize:10,letterSpacing:"0.08em",color:"#4a3e28",lineHeight:1.7,marginBottom:20}}>
               Vos coordonnées ne sont visibles que par les acheteurs qui vous contactent directement. Elles ne sont jamais revendues ni partagées publiquement.
             </div>
