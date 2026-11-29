@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { askClaude, sendForm } from "../api";
 
 // ─── DEPOSIT LISTING FORM ────────────────────────────────────
-const LISTING_TYPES = [
+export const LISTING_TYPES = [
   { key:"watch",  icon:"◎", title:"Montre à restaurer", desc:"Épave, non fonctionnelle, pour pièces détachées ou projet de restauration." },
   { key:"parts",  icon:"◈", title:"Pièces détachées",   desc:"Mouvement isolé, cadran, aiguilles, boîtier, bracelet ou tout composant horloger." },
   { key:"lot",    icon:"◇", title:"Lot de montres",     desc:"Plusieurs montres vendues ensemble — succession, déstockage, collection." },
@@ -115,7 +115,7 @@ export function DepositForm() {
   const [step, setStep]           = useState(1); // 1=type, 2=details, 3=contact
   const [published, setPublished] = useState(false);
   const [aiApproved, setAiApproved] = useState(false);
-  const [ref] = useState("WR-" + Math.random().toString(36).substr(2,6).toUpperCase());
+  const [ref, setRef] = useState(""); // attribuée par le serveur à l'envoi
   const [form, setForm] = useState({
     type: "",
     model: "", movement: "", condition: "modérée",
@@ -133,7 +133,8 @@ export function DepositForm() {
     if (!canPublish) return;
     setSending(true); setSendError(null);
     try {
-      await sendForm("deposit", { ...form, ref });
+      const data = await sendForm("deposit", form);
+      setRef(data.ref || "");
       setPublished(true);
     } catch(e) { setSendError(e.message); }
     finally { setSending(false); }
@@ -143,10 +144,11 @@ export function DepositForm() {
     <div className="publish-success">
       <div className="publish-success-icon">◎</div>
       <div className="publish-success-title">Annonce envoyée !</div>
-      <div className="publish-ref">{ref}</div>
+      {ref && <div className="publish-ref">{ref}</div>}
       <p className="publish-success-msg">
         Votre annonce a été validée par notre IA et transmise à l'équipe WatchRestore.
-        Conservez votre référence <strong style={{color:"#c86030",fontWeight:400}}>{ref}</strong> pour toute question.
+        Elle sera publiée sur le site après une rapide vérification de notre équipe.
+        {ref && <>Conservez votre référence <strong style={{color:"#c86030",fontWeight:400}}>{ref}</strong> pour toute question.</>}{" "}
         Nous revenons vers vous à l'adresse <strong style={{color:"#c86030",fontWeight:400}}>{form.email}</strong>.
       </p>
       <div style={{display:"flex",gap:10,justifyContent:"center",flexWrap:"wrap"}}>
@@ -296,7 +298,7 @@ export function DepositForm() {
         <div>
           <div className="pro-form deposit-form">
             <div style={{fontSize:10,letterSpacing:"0.08em",color:"#4a3e28",lineHeight:1.7,marginBottom:20}}>
-              Vos coordonnées ne sont visibles que par les acheteurs qui vous contactent directement. Elles ne sont jamais revendues ni partagées publiquement.
+              Votre e-mail et votre téléphone ne sont jamais affichés sur le site : les acheteurs vous écrivent via WatchRestore, qui vous transmet leurs messages par e-mail. Vos coordonnées ne sont jamais revendues.
             </div>
             <div className="form-grid">
               <div className="form-field"><label className="form-label">Prénom / Pseudo *</label><input className="form-input" placeholder="Jean ou Collectionneur75" value={form.name} onChange={e=>set("name",e.target.value)}/></div>
@@ -315,7 +317,7 @@ export function DepositForm() {
             <div style={{margin:"16px 0",padding:"12px 16px",border:"1px solid #0e1a0e",background:"#060a06",display:"flex",gap:8,alignItems:"flex-start"}}>
               <span style={{color:"#4a8a30",flexShrink:0}}>◎</span>
               <span style={{fontSize:9,letterSpacing:"0.1em",color:"#2a4020",lineHeight:1.7}}>
-                Annonce gratuite · Validée par IA · Transmise à l'équipe · Référence : <strong style={{color:"#4a7030",fontWeight:400}}>{ref}</strong>
+                Annonce gratuite · Validée par IA · Publiée après vérification par l'équipe
               </span>
             </div>
 

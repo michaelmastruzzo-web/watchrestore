@@ -8,6 +8,7 @@ import { PriceChart } from "./components/PriceChart";
 import { DepositForm } from "./components/DepositForm";
 import { WatchLogo } from "./components/WatchLogo";
 import { DirectLinks } from "./components/DirectLinks";
+import { ListingsPage } from "./components/ListingsPage";
 
 // ─── MAIN APP ────────────────────────────────────────────────
 export default function WatchRestorer() {
@@ -73,6 +74,7 @@ export default function WatchRestorer() {
           <button className={`nav-btn ${page==="search"?"active":""}`} onClick={()=>setPage("search")}>Recherche</button>
           <button className={`nav-btn ${page==="pricing"?"active":""}`} onClick={()=>setPage("pricing")}>Tarifs</button>
           <button className={`nav-btn ${page==="pro"?"active":""}`} onClick={()=>setPage("pro")}>Espace Pro</button>
+          <button className={`nav-btn ${page==="listings"?"active":""}`} onClick={()=>setPage("listings")}>Annonces</button>
           <button className={`nav-btn ${page==="deposit"?"active":""}`} onClick={()=>setPage("deposit")}>Déposer une annonce</button>
           <button className="nav-cta" onClick={goSearch}>Lancer une recherche</button>
         </div>
@@ -501,6 +503,8 @@ export default function WatchRestorer() {
       )}
 
       {/* ══ DEPOSIT ══ */}
+      {page==="listings" && <ListingsPage onDeposit={()=>setPage("deposit")}/>}
+
       {page==="deposit" && (
         <div className="section" style={{paddingTop:100}}>
           <div className="section-kicker">Particuliers · Gratuit</div>
@@ -522,9 +526,9 @@ export default function WatchRestorer() {
           Watch<em>Restore</em>
         </div>
         <div style={{display:"flex",gap:20}}>
-          {["home","search","deposit","pricing","pro"].map(p=>(
+          {["home","search","listings","deposit","pricing","pro"].map(p=>(
             <button key={p} className="nav-btn" onClick={()=>setPage(p)} style={{padding:"4px 0"}}>
-              {p==="home"?"Accueil":p==="search"?"Recherche":p==="deposit"?"Déposer":p==="pricing"?"Tarifs":"Espace Pro"}
+              {p==="home"?"Accueil":p==="search"?"Recherche":p==="listings"?"Annonces":p==="deposit"?"Déposer":p==="pricing"?"Tarifs":"Espace Pro"}
             </button>
           ))}
         </div>

@@ -33,4 +33,34 @@ export async function sendForm(kind, form) {
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `Erreur ${res.status}`);
+  return data;
+}
+
+// Annonces publiées sur le site (sans coordonnées du vendeur).
+export async function fetchListings() {
+  let res;
+  try {
+    res = await fetch("/api/listings");
+  } catch (e) {
+    throw new Error("Connexion impossible. Vérifiez votre réseau et réessayez.");
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Erreur ${res.status}`);
+  return Array.isArray(data.listings) ? data.listings : [];
+}
+
+// Message d'un acheteur à l'auteur d'une annonce : transmis par e-mail, sans révéler l'adresse du vendeur.
+export async function sendMessage(id, { name, email, message }) {
+  let res;
+  try {
+    res = await fetch("/api/message", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, name, email, message })
+    });
+  } catch (e) {
+    throw new Error("Connexion impossible. Vérifiez votre réseau et réessayez.");
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Erreur ${res.status}`);
 }

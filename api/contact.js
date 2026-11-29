@@ -1,5 +1,7 @@
 // Envoie par e-mail (Resend) les formulaires du site : dépôt d'annonce et Espace Pro.
 import { originAllowed, clientIp, rateLimiter } from './_guard.js';
+import { esc, mailConfigured, sendEmail } from './_mail.js';
+import { redis, moderationConfigured, pick, PUBLIC_FIELDS, PRIVATE_FIELDS, newListingId, listingKey, signToken, siteUrl } from './_store.js';
 
 const rateLimited = rateLimiter(5);
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -46,18 +48,12 @@ const FORMS = {
   }
 };
 
-const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-// Une seule ligne, sans caractères de contrôle (objet et en-têtes de l'e-mail).
-const oneLine = s => s.replace(/[\r\n\t]+/g, ' ').trim();
-
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   if (!originAllowed(req)) return res.status(403).json({ error: 'Origin not allowed' });
   if (rateLimited(clientIp(req))) return res.status(429).json({ error: 'Trop de requêtes, réessayez dans une minute.' });
 
-  const apiKey = process.env.RESEND_API_KEY;
-  const to = process.env.CONTACT_EMAIL;
-  if (!apiKey || !to) {
+  if (!mailConfigured()) {
     console.error('RESEND_API_KEY ou CONTACT_EMAIL absente de l\'environnement');
     return res.status(500).json({ error: 'Envoi non configuré' });
   }
@@ -74,31 +70,46 @@ export default async function handler(req, res) {
   }
   if (!EMAIL_RE.test(clean.email)) return res.status(400).json({ error: 'Adresse email invalide' });
 
+  // Annonce : on la met en attente de modération et on envoie des liens signés pour la publier ou la refuser.
+  let ref = clean.ref;
+  let moderation = null;
+  if (kind === 'deposit' && moderationConfigured()) {
+    try {
+      const id = newListingId();
+      await redis('SET', listingKey(id), JSON.stringify({
+        status: 'pending',
+        createdAt: Date.now(),
+        pub: pick(clean, PUBLIC_FIELDS),
+        priv: pick(clean, PRIVATE_FIELDS)
+      }));
+      ref = clean.ref = id;
+      const link = action => `${siteUrl(req)}/api/moderate?id=${id}&action=${action}&token=${signToken(id, action)}`;
+      moderation = { approve: link('approve'), reject: link('reject') };
+    } catch (error) {
+      console.error('Erreur stockage annonce', error);
+    }
+  }
+
   const rows = spec.fields.filter(([key]) => clean[key]);
-  const text = rows.map(([key, label]) => `${label} : ${clean[key]}`).join('\n');
-  const html = `<h2>${spec.title}</h2><table cellpadding="6" style="border-collapse:collapse">` +
+  let text = rows.map(([key, label]) => `${label} : ${clean[key]}`).join('\n');
+  let html = `<h2>${spec.title}</h2><table cellpadding="6" style="border-collapse:collapse">` +
     rows.map(([key, label]) =>
       `<tr><td style="vertical-align:top;color:#666"><b>${label}</b></td><td>${esc(clean[key]).replace(/\n/g, '<br>')}</td></tr>`
     ).join('') + '</table>';
+  if (moderation) {
+    text += `\n\nPublier sur le site : ${moderation.approve}\nRefuser : ${moderation.reject}`;
+    html += `<p><a href="${esc(moderation.approve)}"><b>Publier sur le site</b></a> &nbsp;·&nbsp; <a href="${esc(moderation.reject)}">Refuser</a></p>`;
+  }
 
   try {
-    const response = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({
-        from: process.env.CONTACT_FROM || 'WatchRestore <onboarding@resend.dev>',
-        to: [to],
-        reply_to: oneLine(clean.email),
-        subject: oneLine(`[WatchRestore] ${spec.subject(clean)}`).slice(0, 200),
-        text: `${spec.title}\n\n${text}`,
-        html
-      })
+    await sendEmail({
+      to: process.env.CONTACT_EMAIL,
+      replyTo: clean.email,
+      subject: `[WatchRestore] ${spec.subject(clean)}`,
+      text: `${spec.title}\n\n${text}`,
+      html
     });
-    if (!response.ok) {
-      console.error('Erreur Resend', response.status, await response.text());
-      return res.status(502).json({ error: 'L\'envoi a échoué, réessayez dans un instant.' });
-    }
-    return res.status(200).json({ ok: true });
+    return res.status(200).json({ ok: true, ref });
   } catch (error) {
     console.error('Erreur contact', error);
     return res.status(502).json({ error: 'L\'envoi a échoué, réessayez dans un instant.' });
